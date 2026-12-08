@@ -186,7 +186,7 @@ _CCCL_HOST_API inline void deallocateHostMemory(
   catch (...)
   {
     sump::notify->*[&] {
-      cuda_try<cudaFreeHost>(p);
+      ::cuda::experimental::stf::cuda_try<cudaFreeHost>(p);
     };
   }
 #else // ^^^ _CCCL_HAS_EXCEPTIONS() ^^^ / vvv !_CCCL_HAS_EXCEPTIONS() vvv
@@ -228,7 +228,7 @@ _CCCL_HOST_API inline void deallocateManagedMemory(
   catch (...)
   {
     sump::notify->*[&] {
-      cuda_try<cudaFree>(p);
+      ::cuda::experimental::stf::cuda_try<cudaFree>(p);
     };
   }
 #else // ^^^ _CCCL_HAS_EXCEPTIONS() ^^^ / vvv !_CCCL_HAS_EXCEPTIONS() vvv
@@ -250,7 +250,7 @@ _CCCL_HOST_API inline void deallocateHostMemory(void* p, size_t sz, cudaStream_t
   {
     // In case of failure make sure we don't leak; a failing free is reported.
     sump::notify->*[&] {
-      cuda_try<cudaFreeHost>(p);
+      ::cuda::experimental::stf::cuda_try<cudaFreeHost>(p);
     };
   };
   // Own the heap pair until the launch succeeds; release ownership to the
@@ -286,7 +286,7 @@ _CCCL_HOST_API inline void deallocateManagedMemory(void* p, size_t sz, cudaStrea
   {
     // In case of failure make sure we don't leak; a failing free is reported.
     sump::notify->*[&] {
-      cuda_try<cudaFree>(p);
+      ::cuda::experimental::stf::cuda_try<cudaFree>(p);
     };
   };
   auto args = ::std::make_unique<::std::pair<size_t, void*>>(sz, p);

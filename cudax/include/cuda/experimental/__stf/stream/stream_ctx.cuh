@@ -257,9 +257,8 @@ public:
   _CCCL_HOST_API stream_task<Deps...> task(exec_place e_place, task_dep<Deps>... deps)
   {
     EXPECT(state().deferred_tasks.empty(), "Mixing deferred and immediate tasks is not supported yet.");
-    return stream_task<Deps...>(*this,
-                                ::cuda::experimental::stf::mv(e_place),
-                                ::cuda::experimental::stf::mv(deps)...); // NOLINT(cppcoreguidelines-slicing)
+    return stream_task<Deps...>(
+      get_backend(), ::cuda::experimental::stf::mv(e_place), ::cuda::experimental::stf::mv(deps)...);
   }
 
   template <typename... Deps>
@@ -584,19 +583,19 @@ public:
       if (startEvent)
       {
         sump::notify->*[&] {
-          cuda_try<cudaEventDestroy>(startEvent);
+          ::cuda::experimental::stf::cuda_try<cudaEventDestroy>(startEvent);
         };
       }
       if (stopEvent)
       {
         sump::notify->*[&] {
-          cuda_try<cudaEventDestroy>(stopEvent);
+          ::cuda::experimental::stf::cuda_try<cudaEventDestroy>(stopEvent);
         };
       }
       if (prev_device != 0)
       {
         sump::abort->*[&] {
-          cuda_try<cudaSetDevice>(prev_device);
+          ::cuda::experimental::stf::cuda_try<cudaSetDevice>(prev_device);
         };
       }
     };
@@ -616,7 +615,7 @@ public:
       {
         if (payload.device != -1)
         {
-          state.task_map.at(id).set_exec_place(exec_place::device(payload.device));
+          state.task_map.at(id).set_exec_place(::cuda::experimental::places::exec_place::device(payload.device));
         }
       }
 
@@ -898,7 +897,7 @@ UNITTEST("logical_data_untyped moveable")
       SCOPE(fail)
       {
         sump::notify->*[&] {
-          cuda_try<cudaHostUnregister>(h_addr);
+          ::cuda::experimental::stf::cuda_try<cudaHostUnregister>(h_addr);
         };
       };
       handle = ctx.logical_data(h_addr, 1);

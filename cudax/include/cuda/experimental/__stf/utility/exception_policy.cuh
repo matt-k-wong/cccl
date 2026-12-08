@@ -3992,7 +3992,7 @@ template <class _P,
   {
     ::cuda::experimental::stf::sump::__check_dynamic_repeated(__p);
   }
-  return __policy_pow<_Np>{{}, {__normalize(::cuda::std::forward<_P>(__p))}, __n};
+  return __policy_pow<_Np>{{}, {::cuda::experimental::stf::sump::__normalize(::cuda::std::forward<_P>(__p))}, __n};
 }
 
 //! @brief Commuted form of `operator*`: `n * p` is `p * n`.
@@ -4668,7 +4668,8 @@ public:
   // Constrained above; the check only recognizes std::enable_if, not cuda::std::enable_if_t.
   // NOLINTNEXTLINE(bugprone-forwarding-reference-overload)
   _CCCL_HOST_API dynamic(_P&& __p)
-      : __p_(::std::make_shared<__model<__normalized_t<_P>>>(__normalize(::cuda::std::forward<_P>(__p))))
+      : __p_(::std::make_shared<__model<__normalized_t<_P>>>(
+          ::cuda::experimental::stf::sump::__normalize(::cuda::std::forward<_P>(__p))))
   {}
 
   //! @brief Adopt a custom model derived from @ref sink_base.
@@ -4981,7 +4982,7 @@ UNITTEST("circuit_breaker")
 
   auto budget = ::std::make_shared<int>(2);
   // A NAMED policy value: the entry gate still fires per attempt, not per construction.
-  auto guarded = ::cuda::experimental::stf::sump::circuit_breaker(budget) & pol::subst(-1);
+  auto guarded = ::cuda::experimental::stf::sump::circuit_breaker(budget) & ::cuda::experimental::stf::sump::subst(-1);
 
   int runs   = 0;
   auto flaky = [&]() -> int {
@@ -5021,9 +5022,10 @@ UNITTEST("circuit_breaker")
   EXPECT(*budget == 2);
 
   // The erased form carries the gate through: sinks re-erase, gates survive.
-  *budget                     = 0;
-  const pol::dynamic __erased = pol::dynamic(::cuda::experimental::stf::sump::circuit_breaker(budget) & pol::subst(-1));
-  __gated                     = false;
+  *budget = 0;
+  const pol::dynamic __erased =
+    pol::dynamic(::cuda::experimental::stf::sump::circuit_breaker(budget) & ::cuda::experimental::stf::sump::subst(-1));
+  __gated = false;
   _CCCL_TRY
   {
     __erased->*flaky;
@@ -5182,13 +5184,13 @@ UNITTEST("error sinks")
   // A replacement passed as an lvalue outlives the call, so it can stand in for a reference
   // result.
   int fallback = 42;
-  int& picked  = subst(fallback)->*[]() -> int& {
+  int& picked  = ::cuda::experimental::stf::sump::subst(fallback)->*[]() -> int& {
     return target;
   };
   EXPECT(&picked == &target);
 
 #  if _CCCL_HAS_EXCEPTIONS()
-  int& supplanted = subst(fallback)->*[]() -> int& {
+  int& supplanted = ::cuda::experimental::stf::sump::subst(fallback)->*[]() -> int& {
     throw ::std::runtime_error("no reference to give");
   };
   EXPECT(&supplanted == &fallback);
@@ -5469,14 +5471,18 @@ UNITTEST("policy algebra")
   // Multi-type: either listed exception is claimed; others decline.
   {
     const int a =
-      (::cuda::experimental::stf::sump::if_isa<::std::logic_error, ::std::overflow_error>(subst(1)) | subst(2))->*[]()
-      -> int {
+      (::cuda::experimental::stf::sump::if_isa<::std::logic_error, ::std::overflow_error>(
+         ::cuda::experimental::stf::sump::subst(1))
+       | ::cuda::experimental::stf::sump::subst(2))
+        ->*[]() -> int {
       throw ::std::overflow_error("o");
     };
     EXPECT(a == 1);
     const int b =
-      (::cuda::experimental::stf::sump::if_isa<::std::logic_error, ::std::overflow_error>(subst(1)) | subst(2))->*[]()
-      -> int {
+      (::cuda::experimental::stf::sump::if_isa<::std::logic_error, ::std::overflow_error>(
+         ::cuda::experimental::stf::sump::subst(1))
+       | ::cuda::experimental::stf::sump::subst(2))
+        ->*[]() -> int {
       throw ::std::runtime_error("r");
     };
     EXPECT(b == 2);
@@ -5977,12 +5983,13 @@ UNITTEST("selecting arms decline by return")
     ++thrown;
     throw ::std::invalid_argument("predicate");
   };
-  static_assert(!__nothrow_claim<decltype(when(bad_pred)(subst(1)))>);
+  static_assert(!__nothrow_claim<decltype(when(bad_pred)(::cuda::experimental::stf::sump::subst(1)))>);
   static_assert(__nothrow_claim<decltype(two)>);
-  EXPECT(
-    ((when(bad_pred)(subst(1)) | ::cuda::experimental::stf::sump::if_isa<::std::invalid_argument>(subst(3)) | subst(0))
-       ->*throw_boom)
-    == 3);
+  EXPECT(((when(bad_pred)(::cuda::experimental::stf::sump::subst(1))
+           | ::cuda::experimental::stf::sump::if_isa<::std::invalid_argument>(::cuda::experimental::stf::sump::subst(3))
+           | ::cuda::experimental::stf::sump::subst(0))
+            ->*throw_boom)
+         == 3);
   EXPECT(thrown == 1);
   thrown = 0;
   EXPECT(((when(bad_pred)(::cuda::experimental::stf::sump::subst(1)) * 2
@@ -6075,10 +6082,10 @@ UNITTEST("policy inventory")
 
   // A throwing lazy callable forwards its exception, as from any hook.
   const int s4 =
-    (subst([]() -> int {
+    (::cuda::experimental::stf::sump::subst([]() -> int {
        throw ::std::logic_error("lazy");
      })
-     | ::cuda::experimental::stf::sump::if_isa<::std::logic_error>(subst(6)))
+     | ::cuda::experimental::stf::sump::if_isa<::std::logic_error>(::cuda::experimental::stf::sump::subst(6)))
       ->*[]() -> int {
     throw ::std::runtime_error("x");
   };
@@ -6491,11 +6498,15 @@ UNITTEST("guard translate delay backoff remember")
 
   // translate<From, To>: a From becomes a To for the next typed arm; non-From declines.
   {
-    const int v = (translate<__ut_low_error, __ut_high_error> | if_isa<__ut_high_error>(subst(1)))->*[]() -> int {
+    const int v =
+      (translate<__ut_low_error, __ut_high_error>
+       | ::cuda::experimental::stf::sump::if_isa<__ut_high_error>(::cuda::experimental::stf::sump::subst(1)))
+        ->*[]() -> int {
       throw __ut_low_error("cause");
     };
     EXPECT(v == 1);
-    const int passed = (translate<__ut_low_error, __ut_high_error> | subst(2))->*[]() -> int {
+    const int passed =
+      (translate<__ut_low_error, __ut_high_error> | ::cuda::experimental::stf::sump::subst(2))->*[]() -> int {
       throw ::std::runtime_error("neither");
     };
     EXPECT(passed == 2);
@@ -6589,10 +6600,10 @@ UNITTEST("guard translate delay backoff remember")
     };
     EXPECT(stale == 7);
 
-    const int fresh = remember(&last)->*[&] {
+    const int fresh = ::cuda::experimental::stf::sump::remember(&last)->*[&] {
       return 9;
     };
-    const int served = remember(&last)->*[&]() -> int {
+    const int served = ::cuda::experimental::stf::sump::remember(&last)->*[&]() -> int {
       throw __ut_low_error("offline");
     };
     EXPECT(fresh == 9);
@@ -6906,8 +6917,8 @@ UNITTEST("effect")
   {
     const auto quiet = []() noexcept {};
     const auto loud  = [] {};
-    using quiet_t    = decltype(effect(quiet));
-    using loud_t     = decltype(effect(loud));
+    using quiet_t    = decltype(::cuda::experimental::stf::sump::effect(quiet));
+    using loud_t     = decltype(::cuda::experimental::stf::sump::effect(loud));
     static_assert(noexcept(::cuda::std::declval<quiet_t&>().on_thrown(
       ::cuda::std::declval<const ::std::exception*>(),
       ::cuda::std::declval<::cuda::std::source_location>(),

@@ -108,7 +108,7 @@ public:
       SCOPE(fail)
       {
         sump::notify->*[&] {
-          cuda_try<cudaFreeHost>(result);
+          ::cuda::experimental::stf::cuda_try<cudaFreeHost>(result);
         };
       };
       out = ::cuda::experimental::stf::cuda_try<cudaGraphAddEmptyNode>(graph, nodes.data(), nodes.size());
@@ -123,7 +123,7 @@ public:
         SCOPE(fail)
         {
           sump::notify->*[&] {
-            cuda_try<cudaFree>(result);
+            ::cuda::experimental::stf::cuda_try<cudaFree>(result);
           };
         };
         out = ::cuda::experimental::stf::cuda_try<cudaGraphAddEmptyNode>(graph, nodes.data(), nodes.size());
@@ -700,7 +700,7 @@ private:
       if (*pGraphExec)
       {
         sump::notify->*[&] {
-          cuda_try<cudaGraphExecDestroy>(*pGraphExec);
+          ::cuda::experimental::stf::cuda_try<cudaGraphExecDestroy>(*pGraphExec);
         };
       }
       delete pGraphExec;
@@ -728,7 +728,7 @@ private:
       if (*pGraph)
       {
         sump::notify->*[&] {
-          cuda_try<cudaGraphDestroy>(*pGraph);
+          ::cuda::experimental::stf::cuda_try<cudaGraphDestroy>(*pGraph);
         };
       }
       delete pGraph;

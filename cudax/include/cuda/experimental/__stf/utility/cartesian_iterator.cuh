@@ -323,7 +323,7 @@ UNITTEST("range")
     EXPECT(check[i] == 1);
   }
 
-  reserved::unit_test_range_func<<<1, 1>>>(n);
+  ::cuda::experimental::stf::reserved::reserved::unit_test_range_func<<<1, 1>>>(n);
   ::cuda::experimental::stf::cuda_safe_call(::cudaDeviceSynchronize());
 };
 #endif // UNITTESTED_FILE

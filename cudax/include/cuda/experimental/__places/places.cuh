@@ -1520,14 +1520,14 @@ UNITTEST("exec_place ->* operator")
 {
   const exec_place e = exec_place::device(0);
   e->*[] {
-    const int current_dev = cuda_try<cudaGetDevice>();
+    const int current_dev = ::cuda::experimental::stf::cuda_try<cudaGetDevice>();
     EXPECT(current_dev == 0);
   };
 
   // Ensure the ->* operator works with a const exec place
   const exec_place ce = exec_place::device(0);
   ce->*[] {
-    const int current_dev = cuda_try<cudaGetDevice>();
+    const int current_dev = ::cuda::experimental::stf::cuda_try<cudaGetDevice>();
     EXPECT(current_dev == 0);
   };
 };
