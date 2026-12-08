@@ -22,6 +22,8 @@
 #  include <complex>
 #endif // _CCCL_HOSTED()
 
+#include <nv/target>
+
 #include "test_macros.h"
 
 template <class T>
