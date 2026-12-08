@@ -1707,7 +1707,7 @@ _CCCL_HOST_API constexpr bool __nothrow_claim_impl()
 }
 
 template <class _P>
-inline constexpr bool __nothrow_claim = ::cuda::experimental::stf::sump::detail::__nothrow_claim_impl<_P>();
+inline constexpr bool __nothrow_claim = ::cuda::experimental::stf::sump::__nothrow_claim_impl<_P>();
 
 template <class _P>
 _CCCL_HOST_API _CCCL_FORCEINLINE __claim
@@ -2322,7 +2322,7 @@ struct __policy_and
     if constexpr (__has_status_path<_L, _Status, _Fn>)
     {
       const __status_answer<_Status> __left =
-        ::cuda::experimental::stf::sump::detail::__offer_status<_Status, false>(this->__l_, __status, __loc, __fn);
+        ::cuda::experimental::stf::sump::__offer_status<_Status, false>(this->__l_, __status, __loc, __fn);
       if (__left.__passed_)
       {
         return __left;
@@ -2330,7 +2330,7 @@ struct __policy_and
     }
     if constexpr (__has_status_path<_R, _Status, _Fn>)
     {
-      return ::cuda::experimental::stf::sump::detail::__offer_status<_Status>(this->__r_, __status, __loc, __fn);
+      return ::cuda::experimental::stf::sump::__offer_status<_Status>(this->__r_, __status, __loc, __fn);
     }
     else
     {
@@ -2490,13 +2490,13 @@ struct __policy_or
     _Fn& __fn) noexcept(__status_path_nothrow_v<_L, _Status, _Fn> && __status_path_nothrow_v<_R, _Status, _Fn>)
   {
     const __status_answer<_Status> __left =
-      ::cuda::experimental::stf::sump::detail::__offer_status<_Status>(this->__l_, __status, __loc, __fn);
+      ::cuda::experimental::stf::sump::__offer_status<_Status>(this->__l_, __status, __loc, __fn);
     if (!__left.__passed_)
     {
       return __left;
     }
     // The status as the left passed it, which a re-running policy may have replaced.
-    return ::cuda::experimental::stf::sump::detail::__offer_status<_Status>(this->__r_, __left.__value_, __loc, __fn);
+    return ::cuda::experimental::stf::sump::__offer_status<_Status>(this->__r_, __left.__value_, __loc, __fn);
   }
 
   // The alternation's own claim, so it can head a larger `|` or `*`: yes if either arm claims,
@@ -2743,7 +2743,7 @@ struct __policy_pow
     for (int __i = 0; __i < __n_; ++__i)
     {
       const __status_answer<_Status> __answer =
-        ::cuda::experimental::stf::sump::detail::__offer_status<_Status>(this->__p_, __latest, __loc, __fn);
+        ::cuda::experimental::stf::sump::__offer_status<_Status>(this->__p_, __latest, __loc, __fn);
       if (!__answer.__passed_)
       {
         return __answer;
@@ -2818,8 +2818,7 @@ _CCCL_HOST_API constexpr bool __value_preserving_impl()
 
 template <class _From, class _To>
 inline constexpr bool __value_preserving_v =
-  ::cuda::std::is_convertible_v<_From, _To>
-  && ::cuda::experimental::stf::sump::detail::__value_preserving_impl<_From, _To>();
+  ::cuda::std::is_convertible_v<_From, _To> && ::cuda::experimental::stf::sump::__value_preserving_impl<_From, _To>();
 
 // Interpret a code-channel answer, produced by `__call()`, as what the `->*` expression yields.
 // `_Final` is false where `&` discards the answer: only "passed through" matters there.
@@ -2881,8 +2880,8 @@ __handle_via_exception(_P& __policy, const _Status __status, const ::cuda::std::
   if constexpr (__never_passes_through_v<_P, _Fn>)
   {
     const auto __exception = ::cuda::experimental::stf::status_traits<_Status>::to_exception(__status, __loc);
-    return ::cuda::experimental::stf::sump::detail::__interpret_status<_Final>(__status, [&]() -> decltype(auto) {
-      return ::cuda::experimental::stf::sump::detail::__call_hook(__policy, &__exception, __loc, __fn);
+    return ::cuda::experimental::stf::sump::__interpret_status<_Final>(__status, [&]() -> decltype(auto) {
+      return ::cuda::experimental::stf::sump::__call_hook(__policy, &__exception, __loc, __fn);
     });
   }
   else
@@ -2895,8 +2894,8 @@ __handle_via_exception(_P& __policy, const _Status __status, const ::cuda::std::
     {
       _CCCL_TRY
       {
-        return ::cuda::experimental::stf::sump::detail::__interpret_status<_Final>(__status, [&]() -> decltype(auto) {
-          return ::cuda::experimental::stf::sump::detail::__call_hook(__policy, &__current, __loc, __fn);
+        return ::cuda::experimental::stf::sump::__interpret_status<_Final>(__status, [&]() -> decltype(auto) {
+          return ::cuda::experimental::stf::sump::__call_hook(__policy, &__current, __loc, __fn);
         });
       }
       _CCCL_CATCH (const ::std::exception& __again)
@@ -2932,13 +2931,13 @@ _CCCL_HOST_API __status_answer<_Status> __offer_status(
                 "status's exception");
   if constexpr (__has_status_hook<_P, _Status, _Fn>)
   {
-    return ::cuda::experimental::stf::sump::detail::__interpret_status<_Final>(__status, [&]() -> decltype(auto) {
+    return ::cuda::experimental::stf::sump::__interpret_status<_Final>(__status, [&]() -> decltype(auto) {
       return __policy.on_returned(__status, __loc, __fn);
     });
   }
   else if constexpr (__has_exception_hook<_P, _Fn>)
   {
-    return ::cuda::experimental::stf::sump::detail::__handle_via_exception<_Final>(__policy, __status, __loc, __fn);
+    return ::cuda::experimental::stf::sump::__handle_via_exception<_Final>(__policy, __status, __loc, __fn);
   }
   else
   {
@@ -2956,7 +2955,7 @@ _CCCL_HOST_API _CCCL_FORCEINLINE _Expr __interpret_answer(
   if constexpr (::cuda::std::is_same_v<::cuda::std::remove_cvref_t<_Answer>, nullval>)
   {
     // Never returns: no backstop beyond the unreachable marker.
-    ::cuda::experimental::stf::sump::detail::__call_hook(__policy, __exception, __loc, __fn);
+    ::cuda::experimental::stf::sump::__call_hook(__policy, __exception, __loc, __fn);
     _CCCL_UNREACHABLE();
   }
   else if constexpr (::cuda::std::is_void_v<_Answer>)
@@ -2965,11 +2964,11 @@ _CCCL_HOST_API _CCCL_FORCEINLINE _Expr __interpret_answer(
     // expression takes its default value.
     if constexpr (::cuda::std::is_void_v<_Answer>)
     {
-      ::cuda::experimental::stf::sump::detail::__call_hook(__policy, __exception, __loc, __fn);
+      ::cuda::experimental::stf::sump::__call_hook(__policy, __exception, __loc, __fn);
     }
     else
     {
-      static_cast<void>(::cuda::experimental::stf::sump::detail::__call_hook(__policy, __exception, __loc, __fn));
+      static_cast<void>(::cuda::experimental::stf::sump::__call_hook(__policy, __exception, __loc, __fn));
     }
     if constexpr (!::cuda::std::is_void_v<_Expr>)
     {
@@ -2999,7 +2998,7 @@ _CCCL_HOST_API _CCCL_FORCEINLINE _Expr __interpret_answer(
                   "the policy's answer does not preserve the callable's value range (for example "
                   "an int answer under an unsigned result); write the conversion in the policy -- "
                   "subst(0xffffffffu), not subst(-1) -- if the narrowing is intended");
-    return static_cast<_Expr>(::cuda::experimental::stf::sump::detail::__call_hook(__policy, __exception, __loc, __fn));
+    return static_cast<_Expr>(::cuda::experimental::stf::sump::__call_hook(__policy, __exception, __loc, __fn));
   }
 }
 
@@ -3019,7 +3018,7 @@ _CCCL_HOST_API _CCCL_FORCEINLINE _Expr __on_exception(
   }
   else
   {
-    return ::cuda::experimental::stf::sump::detail::__interpret_answer<_Expr>(__policy, __exception, __loc, __fn);
+    return ::cuda::experimental::stf::sump::__interpret_answer<_Expr>(__policy, __exception, __loc, __fn);
   }
 }
 
@@ -3139,12 +3138,12 @@ struct __guarded_action
     }
     _CCCL_CATCH (const ::std::exception& __exception)
     {
-      return ::cuda::experimental::stf::sump::detail::__on_exception<_Expr>(
+      return ::cuda::experimental::stf::sump::__on_exception<_Expr>(
         __policy_.__reaction_, &__exception, __policy_.__loc_, __fn_);
     }
     _CCCL_CATCH_ALL
     {
-      return ::cuda::experimental::stf::sump::detail::__on_exception<_Expr>(
+      return ::cuda::experimental::stf::sump::__on_exception<_Expr>(
         __policy_.__reaction_, nullptr, __policy_.__loc_, __fn_);
     }
   }
@@ -3178,9 +3177,9 @@ template <class _P, class _Status, class _Fn>
 _CCCL_HOST_API __status_answer<_Status>
 __on_returned_status(_P& __policy, const _Status __status, const ::cuda::std::source_location __loc, _Fn& __fn)
 {
-  if (::cuda::experimental::stf::sump::detail::__status_failed(__status))
+  if (::cuda::experimental::stf::sump::__status_failed(__status))
   {
-    return ::cuda::experimental::stf::sump::detail::__offer_status<_Status>(__policy, __status, __loc, __fn);
+    return ::cuda::experimental::stf::sump::__offer_status<_Status>(__policy, __status, __loc, __fn);
   }
   if constexpr (__has_on_success_with<_P, _Status>)
   {
@@ -3308,7 +3307,7 @@ _CCCL_HOST_API decltype(auto) __run_under([[maybe_unused]] __on_throw_policy<_Re
       __guarded_action<_Reaction, ::cuda::std::remove_reference_t<_Fn>> __rerun{__policy, __f};
       if (__answered)
       {
-        if (!::cuda::experimental::stf::sump::detail::__status_failed(__status))
+        if (!::cuda::experimental::stf::sump::__status_failed(__status))
         {
           return __status_answer<_Expr>{__status, false};
         }
@@ -3370,13 +3369,12 @@ __offer_past(__on_throw_policy<_Reaction>& __policy,
   static_assert((_Reaction::__domain & __on_returned) != 0,
                 "a status operand needs a policy with a treatment for a failing status; thrown(...) and defer "
                 "apply to exceptions only (store(&eptr) keeps a status's exception)");
-  if (!::cuda::experimental::stf::sump::detail::__status_failed(__status))
+  if (!::cuda::experimental::stf::sump::__status_failed(__status))
   {
     return {__status, false};
   }
   __past_result<_Status> __fn{__status};
-  return ::cuda::experimental::stf::sump::detail::__offer_status<_Status>(
-    __policy.__reaction_, __status, __policy.__loc_, __fn);
+  return ::cuda::experimental::stf::sump::__offer_status<_Status>(__policy.__reaction_, __status, __policy.__loc_, __fn);
 }
 
 // The status operand's yield: `status_traits<_Status>::success()` for a handled status, the status
@@ -3386,7 +3384,7 @@ template <class _Reaction, class _Status, ::cuda::std::enable_if_t<__is_status_v
 _CCCL_HOST_API _Status __run_under(__on_throw_policy<_Reaction>& __policy, const _Status __status) noexcept(
   __status_path_nothrow_v<_Reaction, _Status, __past_result<_Status>>)
 {
-  return ::cuda::experimental::stf::sump::detail::__offer_past(__policy, __status).__value_;
+  return ::cuda::experimental::stf::sump::__offer_past(__policy, __status).__value_;
 }
 
 // Neither a callable nor a status: rejected with a message rather than a failed call.
@@ -3406,9 +3404,9 @@ _CCCL_HOST_API void __run_under(__on_throw_policy<_Reaction>&, _X&&)
 template <class _Reaction, class _Fn, ::cuda::std::enable_if_t<!__is_status_v<::cuda::std::remove_cvref_t<_Fn>>, int> = 0>
 // NOLINTNEXTLINE(bugprone-exception-escape)
 _CCCL_HOST_API decltype(auto) operator->*(__on_throw_policy<_Reaction> __policy, _Fn&& __fn) noexcept(
-  noexcept(::cuda::experimental::stf::sump::detail::__run_under(__policy, ::cuda::std::forward<_Fn>(__fn))))
+  noexcept(::cuda::experimental::stf::sump::__run_under(__policy, ::cuda::std::forward<_Fn>(__fn))))
 {
-  return ::cuda::experimental::stf::sump::detail::__run_under(__policy, ::cuda::std::forward<_Fn>(__fn));
+  return ::cuda::experimental::stf::sump::__run_under(__policy, ::cuda::std::forward<_Fn>(__fn));
 }
 
 // `p ->* status` is ill-formed: `->*` yields the value of a callable; a status (whose
@@ -3471,13 +3469,13 @@ _CCCL_HOST_API constexpr bool __feed_nothrow()
 template <class _Reaction, class _X>
 // NOLINTNEXTLINE(bugprone-exception-escape)
 _CCCL_HOST_API void __feed(__on_throw_policy<_Reaction>& __sink,
-                           _X&& __x) noexcept(::cuda::experimental::stf::sump::detail::__feed_nothrow<_Reaction, _X>())
+                           _X&& __x) noexcept(::cuda::experimental::stf::sump::__feed_nothrow<_Reaction, _X>())
 {
   if constexpr (__is_status_v<::cuda::std::remove_cvref_t<_X>>)
   {
     using _Status = ::cuda::std::remove_cvref_t<_X>;
     __sink.__chain_.template __fix_type<_Status>();
-    __sink.__chain_.__record(::cuda::experimental::stf::sump::detail::__offer_past(__sink, static_cast<_Status>(__x)));
+    __sink.__chain_.__record(::cuda::experimental::stf::sump::__offer_past(__sink, static_cast<_Status>(__x)));
   }
   else
   {
@@ -3485,14 +3483,14 @@ _CCCL_HOST_API void __feed(__on_throw_policy<_Reaction>& __sink,
     using _Returned = ::cuda::std::remove_cvref_t<_Expr>;
     if constexpr (::cuda::std::is_void_v<_Expr>)
     {
-      ::cuda::experimental::stf::sump::detail::__run_under(__sink, ::cuda::std::forward<_X>(__x));
+      ::cuda::experimental::stf::sump::__run_under(__sink, ::cuda::std::forward<_X>(__x));
     }
     else if constexpr (__is_status_v<_Returned>)
     {
       // The runner offers a failing status to the policy's code channel, its re-runs included.
       __sink.__chain_.template __fix_type<_Returned>();
       __sink.__chain_.__record(
-        ::cuda::experimental::stf::sump::detail::__run_under<true>(__sink, ::cuda::std::forward<_X>(__x)));
+        ::cuda::experimental::stf::sump::__run_under<true>(__sink, ::cuda::std::forward<_X>(__x)));
     }
     else
     {
@@ -3503,18 +3501,18 @@ _CCCL_HOST_API void __feed(__on_throw_policy<_Reaction>& __sink,
 
 template <class _Reaction, class _X>
 _CCCL_HOST_API __on_throw_policy<_Reaction>& operator<<(__on_throw_policy<_Reaction>& __sink, _X&& __x) noexcept(
-  ::cuda::experimental::stf::sump::detail::__feed_nothrow<_Reaction, _X>())
+  ::cuda::experimental::stf::sump::__feed_nothrow<_Reaction, _X>())
 {
-  ::cuda::experimental::stf::sump::detail::__feed(__sink, ::cuda::std::forward<_X>(__x));
+  ::cuda::experimental::stf::sump::__feed(__sink, ::cuda::std::forward<_X>(__x));
   return __sink;
 }
 
 // A temporary carrier is handed back by value, so that `auto&& c = p << a;` does not dangle.
 template <class _Reaction, class _X>
 _CCCL_HOST_API __on_throw_policy<_Reaction> operator<<(__on_throw_policy<_Reaction>&& __sink, _X&& __x) noexcept(
-  ::cuda::experimental::stf::sump::detail::__feed_nothrow<_Reaction, _X>())
+  ::cuda::experimental::stf::sump::__feed_nothrow<_Reaction, _X>())
 {
-  ::cuda::experimental::stf::sump::detail::__feed(__sink, ::cuda::std::forward<_X>(__x));
+  ::cuda::experimental::stf::sump::__feed(__sink, ::cuda::std::forward<_X>(__x));
   return ::cuda::std::move(__sink);
 }
 
@@ -3565,7 +3563,7 @@ struct __if_equal_t
                   "type");
     if (__set_.__contains(__status))
     {
-      return ::cuda::experimental::stf::sump::detail::__offer_status<_Operand>(this->__p_, __status, __loc, __fn);
+      return ::cuda::experimental::stf::sump::__offer_status<_Operand>(this->__p_, __status, __loc, __fn);
     }
     return {__status, true};
   }
@@ -3635,7 +3633,7 @@ struct __returned_t
               const ::cuda::std::source_location __loc,
               _Fn& __fn) noexcept(__status_path_nothrow_v<_P, _Status, _Fn>)
   {
-    return ::cuda::experimental::stf::sump::detail::__offer_status<_Status>(this->__p_, __status, __loc, __fn);
+    return ::cuda::experimental::stf::sump::__offer_status<_Status>(this->__p_, __status, __loc, __fn);
   }
 };
 
@@ -3715,7 +3713,7 @@ struct __returned_fn_t : basic_sink<__returned_fn_t<_F, _S>>
   {
     if constexpr (::cuda::std::is_same_v<_Status, _S>)
     {
-      return ::cuda::experimental::stf::sump::detail::__interpret_status<true>(__status, [&]() -> decltype(auto) {
+      return ::cuda::experimental::stf::sump::__interpret_status<true>(__status, [&]() -> decltype(auto) {
         return __f_(__status);
       });
     }
